@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Salud Social Cotoca</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Vue 3 -->
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #f0fdf4; /* Green-50 */
+            -webkit-tap-highlight-color: transparent;
+        }
+        .fade-enter-active, .fade-leave-active {
+            transition: opacity 0.3s ease;
+        }
+        .fade-enter-from, .fade-leave-to {
+            opacity: 0;
+        }
+        .card-shadow {
+            box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.1);
+        }
+        /* Mobile optimization */
+        input, select, textarea {
+            font-size: 16px !important; /* Prevents iOS zoom */
+        }
+    </style>
+</head>
+<body>
+
+<div id="app" class="min-h-screen flex flex-col relative overflow-hidden text-gray-800">
+
+    <!-- Header / Navbar -->
+    <nav class="bg-emerald-600 text-white p-4 shadow-md z-10 sticky top-0">
+        <div class="flex justify-between items-center max-w-md mx-auto">
+            <div class="flex items-center gap-2" @click="goHome">
+                <i class="fa-solid fa-heart-pulse text-2xl"></i>
+                <div>
+                    <h1 class="font-bold text-lg leading-tight">Salud Social</h1>
+                    <p class="text-xs text-emerald-100">Cotoca - Bolivia</p>
+                </div>
+            </div>
+            <button v-if="currentView !== 'welcome'" @click="goHome" class="text-sm bg-emerald-700 px-3 py-1 rounded-full hover:bg-emerald-800 transition">
+                <i class="fa-solid fa-house"></i>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Main Content Area -->
+    <main class="flex-grow p-4 max-w-md mx-auto w-full relative">
+        <transition name="fade" mode="out-in">
+            
+            <!-- VISTA 1: PANTALLA DE BIENVENIDA -->
+            <div v-if="currentView === 'welcome'" class="flex flex-col gap-6 py-8 animate-fade-in">
+                <div class="text-center mb-4">
+                    <img src="https://img.icons8.com/color/96/medical-doctor.png" alt="Logo" class="mx-auto w-24 h-24 mb-2 drop-shadow-md">
+                    <h2 class="text-2xl font-bold text-emerald-800">Bienvenido</h2>
+                    <p class="text-gray-500">Sistema de Gestión de Campañas Médicas</p>
+                </div>
+
+                <button @click="currentView = 'patient_auth'" class="group relative bg-white p-6 rounded-2xl card-shadow border-l-8 border-emerald-500 hover:scale-[1.02] transition transform active:scale-95 text-left">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h3 class="font-bold text-lg text-gray-800 group-hover:text-emerald-600">Soy Paciente</h3>
+                            <p class="text-xs text-gray-400">Reservar ficha o ver estado</p>
+                        </div>
+                        <div class="bg-emerald-100 p-3 rounded-full text-emerald-600">
+                            <i class="fa-solid fa-user-injured text-xl"></i>
+                        </div>
+                    </div>
+                </button>
+
+                <button @click="currentView = 'doctor_auth'" class="group relative bg-white p-6 rounded-2xl card-shadow border-l-8 border-blue-500 hover:scale-[1.02] transition transform active:scale-95 text-left">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h3 class="font-bold text-lg text-gray-800 group-hover:text-blue-600">Soy Médico</h3>
+                            <p class="text-xs text-gray-400">Ver mis pacientes asignados</p>
+                        </div>
+                        <div class="bg-blue-100 p-3 rounded-full text-blue-600">
+                            <i class="fa-solid fa-user-doctor text-xl"></i>
+                        </div>
+                    </div>
+                </button>
+
+                <button @click="currentView = 'admin_auth'" class="group relative bg-white p-6 rounded-2xl card-shadow border-l-8 border-purple-500 hover:scale-[1.02] transition transform active:scale-95 text-left">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h3 class="font-bold text-lg text-gray-800 group-hover:text-purple-600">Administración</h3>
+                            <p class="text-xs text-gray-400">Gestión de campañas y doctores</p>
+                        </div>
+                        <div class="bg-purple-100 p-3 rounded-full text-purple-600">
+                            <i class="fa-solid fa-gear text-xl"></i>
+                        </div>
+                    </div>
+                </button>
+            </div>
+
+            <!-- VISTA: LOGIN PACIENTE -->
+            <div v-else-if="currentView === 'patient_auth'" class="py-4">
+                <div class="bg-white p-6 rounded-2xl card-shadow">
+                    <h2 class="text-xl font-bold mb-4 text-emerald-700">Acceso Paciente</h2>
+                    <form @submit.prevent="handlePatientLogin">
+                        <label class="block mb-2 text-sm font-semibold">Nombre Completo</label>
+                        <input v-model="forms.patientAuth.name" type="text" required class="w-full p-3 border border-gray-300 rounded-xl mb-4 focus:ring-2 focus:ring-emerald-500 outline-none" placeholder="Ej. Juan Pérez">
+                        
+                        <label class="block mb-2 text-sm font-semibold">C.I. (Documento de Identidad)</label>
+                        <input v-model="forms.patientAuth.ci" type="number" required class="w-full p-3 border border-gray-300 rounded-xl mb-6 focus:ring-2 focus:ring-emerald-500 outline-none" placeholder="Número de carnet">
+                        
+                        <button type="submit" class="w-full bg-emerald-600 text-white py-3 rounded-xl font-bold shadow-lg hover:bg-emerald-700 transition">
+                            Ingresar
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- VISTA: REGISTRO NUEVO PACIENTE -->
+            <div v-else-if="currentView === 'patient_register'" class="py-4">
+                <div class="bg-white p-6 rounded-2xl card-shadow">
+                    <div class="mb-4">
+                        <span class="bg-orange-100 text-orange-600 px-3 py-1 rounded-full text-xs font-bold">Nuevo Registro</span>
+                    </div>
+                    <h2 class="text-xl font-bold mb-2 text-emerald-700">Completa tus datos</h2>
+                    <p class="text-sm text-gray-500 mb-6">No encontramos tu carnet. Por favor regístrate para continuar.</p>
+                    
+                    <form @submit.prevent="handlePatientRegister">
+                        <label class="block mb-2 text-sm font-semibold">Teléfono / Celular</label>
+                        <input v-model="forms.patientRegister.phone" type="tel" required class="w-full p-3 border border-gray-300 rounded-xl mb-4 focus:ring-2 focus:ring-emerald-500 outline-none" placeholder="Ej. 70012345">
+                        
+                        <label class="block mb-2 text-sm font-semibold">Dirección / Barrio</label>
+                        <textarea v-model="forms.patientRegister.address" required rows="2" class="w-full p-3 border border-gray-300 rounded-xl mb-6 focus:ring-2 focus:ring-emerald-500 outline-none" placeholder="Ej. Barrio La Pascana"></textarea>
+                        
+                        <button type="submit" class="w-full bg-emerald-600 text-white py-3 rounded-xl font-bold shadow-lg hover:bg-emerald-700 transition">
+                            Guardar y Continuar
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- VISTA: DASHBOARD PACIENTE (RESERVA O TICKET) -->
+            <div v-else-if="currentView === 'patient_home'" class="py-2">
+                <!-- Banner Informativo -->
+                <div v-if="activeCampaign" class="bg-gradient-to-r from-emerald-600 to-teal-500 rounded-2xl p-4 text-white shadow-lg mb-6 relative overflow-hidden">
+                    <div class="absolute right-[-20px] top-[-20px] opacity-20">
+                         <i class="fa-solid fa-calendar-check text-9xl"></i>
+                    </div>
+                    <p class="text-xs uppercase tracking-wide opacity-90 font-semibold mb-1">Próxima Campaña</p>
+                    <h2 class="text-2xl font-bold mb-2">{{ activeCampaign.location }}</h2>
+                    <div class="flex items-center gap-2 text-sm mb-1">
+                        <i class="fa-regular fa-clock"></i>
+                        <span>{{ formatDate(activeCampaign.date) }}</span>
+                    </div>
+                    <div class="flex items-center gap-2 text-sm">
+                        <i class="fa-solid fa-map-pin"></i>
+                        <span>{{ activeCampaign.address }}</span>
+                    </div>
+                </div>
+                <div v-else class="bg-gray-100 p-6 rounded-2xl text-center mb-6">
+                    <i class="fa-solid fa-triangle-exclamation text-gray-400 text-4xl mb-2"></i>
+                    <p class="text-gray-500">No hay campañas activas programadas.</p>
+                </div>
+
+                <!-- Lógica de vista: Reserva o Ticket -->
+                <div v-if="currentPatientTicket">
+                    <!-- TICKET GENERADO -->
+                    <div class="bg-white rounded-2xl card-shadow overflow-hidden border-t-8 border-emerald-500">
+                        <div class="bg-emerald-50 p-4 text-center border-b border-emerald-100">
+                            <h3 class="text-emerald-800 font-bold text-lg">FICHA DE RESERVA</h3>
+                            <p class="text-emerald-600 text-sm">Presenta esta pantalla al llegar</p>
+                        </div>
+                        <div class="p-6 space-y-4">
+                            <div class="flex justify-between items-center border-b pb-2">
+                                <span class="text-gray-500 text-sm">Paciente</span>
+                                <span class="font-bold text-gray-800">{{ currentUser.name }}</span>
+                            </div>
+                             <div class="flex justify-between items-center border-b pb-2">
+                                <span class="text-gray-500 text-sm">Especialidad</span>
+                                <span class="font-bold text-emerald-700">{{ currentPatientTicket.specialty }}</span>
+                            </div>
+                            <div class="flex justify-between items-center border-b pb-2">
+                                <span class="text-gray-500 text-sm">Médico</span>
+                                <span class="font-bold text-gray-800">Dr. {{ getDoctorName(currentPatientTicket.doctorId) }}</span>
+                            </div>
+                            <div class="flex justify-between items-center border-b pb-2">
+                                <span class="text-gray-500 text-sm">Estado</span>
+                                <span class="px-2 py-1 bg-yellow-100 text-yellow-700 rounded-lg text-xs font-bold uppercase">{{ currentPatientTicket.status }}</span>
+                            </div>
+                            <div class="bg-gray-50 p-3 rounded-lg mt-2">
+                                <p class="text-xs text-gray-500">Patología descrita:</p>
+                                <p class="text-sm italic text-gray-700">"{{ currentPatientTicket.symptoms }}"</p>
+                            </div>
+                        </div>
+                        <div class="p-4 bg-gray-50">
+                            <button @click="shareTicket" class="w-full flex items-center justify-center gap-2 bg-blue-600 text-white py-3 rounded-xl font-bold hover:bg-blue-700 transition">
+                                <i class="fa-solid fa-share-nodes"></i> Compartir / Guardar
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div v-else-if="activeCampaign">
+                    <!-- FORMULARIO DE RESERVA -->
+                     <div class="bg-white p-6 rounded-2xl card-shadow">
+                        <h3 class="text-lg font-bold mb-4 text-gray-800">Reservar Ficha</h3>
+                        <form @submit.prevent="handleReservation">
+                            
+                            <label class="block mb-2 text-sm font-semibold text-gray-600">Especialidad</label>
+                            <select v-model="forms.reservation.specialty" @change="forms.reservation.doctorId = ''" required class="w-full p-3 bg-gray-50 border border-gray-300 rounded-xl mb-4 focus:ring-2 focus:ring-emerald-500 outline-none">
+                                <option value="" disabled>Seleccionar Especialidad</option>
+                                <option v-for="spec in activeSpecialties" :key="spec" :value="spec">{{ spec }}</option>
+                            </select>
+
+                            <label class="block mb-2 text-sm font-semibold text-gray-600">Médico</label>
+                            <select v-model="forms.reservation.doctorId" :disabled="!forms.reservation.specialty" required class="w-full p-3 bg-gray-50 border border-gray-300 rounded-xl mb-4 focus:ring-2 focus:ring-emerald-500 outline-none disabled:bg-gray-200">
+                                <option value="" disabled>Seleccionar Médico</option>
+                                <option v-for="doc in availableDoctors" :key="doc.id" :value="doc.id">Dr. {{ doc.name }} ({{ getAvailability(doc.id) }} disp.)</option>
+                            </select>
+
+                            <label class="block mb-2 text-sm font-semibold text-gray-600">Describe tu patología</label>
+                            <textarea v-model="forms.reservation.symptoms" required rows="3" class="w-full p-3 bg-gray-50 border border-gray-300 rounded-xl mb-6 focus:ring-2 focus:ring-emerald-500 outline-none" placeholder="Breve descripción de su malestar..."></textarea>
+
+                            <button type="submit" class="w-full bg-emerald-600 text-white py-3 rounded-xl font-bold shadow-lg hover:bg-emerald-700 transition flex justify-center items-center gap-2">
+                                <span>Reservar Ahora</span>
+                                <i class="fa-solid fa-arrow-right"></i>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VISTA: LOGIN DOCTOR -->
+            <div v-else-if="currentView === 'doctor_auth'" class="py-4">
+                 <div class="bg-white p-6 rounded-2xl card-shadow border-t-4 border-blue-500">
+                    <h2 class="text-xl font-bold mb-4 text-blue-800">Acceso Personal Médico</h2>
+                    <form @submit.prevent="handleDoctorLogin">
+                        <label class="block mb-2 text-sm font-semibold">C.I.</label>
+                        <input v-model="forms.doctorAuth.ci" type="number" required class="w-full p-3 border border-gray-300 rounded-xl mb-4 focus:ring-2 focus:ring-blue-500 outline-none" placeholder="Cédula de Identidad">
+                        
+                        <label class="block mb-2 text-sm font-semibold">Código de Acceso</label>
+                        <input v-model="forms.doctorAuth.code" type="password" required class="w-full p-3 border border-gray-300 rounded-xl mb-6 focus:ring-2 focus:ring-blue-500 outline-none" placeholder="Código asignado">
+                        
+                        <button type="submit" class="w-full bg-blue-600 text-white py-3 rounded-xl font-bold shadow-lg hover:bg-blue-700 transition">
+                            Ingresar al Consultorio
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- VISTA: DASHBOARD DOCTOR -->
+            <div v-else-if="currentView === 'doctor_home'" class="h-full">
+                <div class="flex justify-between items-end mb-4">
+                    <div>
+                        <h2 class="text-xl font-bold text-gray-800">Hola, Dr. {{ currentUser.name }}</h2>
+                        <p class="text-sm text-gray-500">{{ currentUser.specialty }}</p>
+                    </div>
+                    <div class="text-right">
+                         <span class="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded-lg font-bold">{{ doctorPatients.length }} Pacientes</span>
+                    </div>
+                </div>
+
+                <div v-if="doctorPatients.length === 0" class="text-center py-10 opacity-60">
+                    <i class="fa-solid fa-user-check text-4xl mb-2 text-gray-400"></i>
+                    <p>No tiene pacientes pendientes.</p>
+                </div>
+
+                <div class="space-y-4 pb-20">
+                    <div v-for="(appt, index) in doctorPatients" :key="appt.id" class="bg-white p-4 rounded-xl card-shadow border-l-4" :class="appt.status === 'atendido' ? 'border-gray-300 opacity-60' : 'border-blue-500'">
+                        <div @click="togglePatientDetail(appt.id)" class="cursor-pointer">
+                            <div class="flex justify-between items-center mb-1">
+                                <h3 class="font-bold text-gray-800">#{{ index + 1 }} - {{ getPatientName(appt.patientCi) }}</h3>
+                                <span v-if="appt.status === 'pendiente'" class="text-xs font-bold text-blue-600 bg-blue-50 px-2 py-1 rounded">PENDIENTE</span>
+                                <span v-else class="text-xs font-bold text-green-600 bg-green-50 px-2 py-1 rounded">ATENDIDO</span>
+                            </div>
+                            <p class="text-sm text-gray-500 truncate">{{ appt.symptoms }}</p>
+                        </div>
+                        
+                        <!-- Detalles expandibles -->
+                        <div v-if="expandedPatientId === appt.id" class="mt-4 pt-4 border-t border-gray-100 animate-fade-in">
+                            <div class="mb-4">
+                                <p class="text-xs font-bold text-gray-400 uppercase">Patología completa</p>
+                                <p class="text-gray-700 bg-gray-50 p-2 rounded">{{ appt.symptoms }}</p>
+                            </div>
+                            <div class="mb-4">
+                                <p class="text-xs font-bold text-gray-400 uppercase">Datos de contacto</p>
+                                <p class="text-sm text-gray-700">{{ getPatientContact(appt.patientCi) }}</p>
+                            </div>
+                            <button v-if="appt.status === 'pendiente'" @click="markAsAttended(appt.id)" class="w-full bg-green-500 text-white py-2 rounded-lg font-bold shadow hover:bg-green-600 transition">
+                                <i class="fa-solid fa-check mr-1"></i> Marcar como Atendido
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VISTA: LOGIN ADMIN -->
+            <div v-else-if="currentView === 'admin_auth'" class="py-4">
+                 <div class="bg-white p-6 rounded-2xl card-shadow border-t-4 border-purple-500">
+                    <h2 class="text-xl font-bold mb-4 text-purple-800">Administración</h2>
+                    <form @submit.prevent="handleAdminLogin">
+                        <label class="block mb-2 text-sm font-semibold">Usuario</label>
+                        <input v-model="forms.adminAuth.user" type="text" required class="w-full p-3 border border-gray-300 rounded-xl mb-4 focus:ring-2 focus:ring-purple-500 outline-none" placeholder="Usuario">
+                        
+                        <label class="block mb-2 text-sm font-semibold">Contraseña</label>
+                        <input v-model="forms.adminAuth.pass" type="password" required class="w-full p-3 border border-gray-300 rounded-xl mb-6 focus:ring-2 focus:ring-purple-500 outline-none" placeholder="Contraseña">
+                        
+                        <button type="submit" class="w-full bg-purple-600 text-white py-3 rounded-xl font-bold shadow-lg hover:bg-purple-700 transition">
+                            Ingresar al Panel
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+             <!-- VISTA: DASHBOARD ADMIN -->
+             <div v-else-if="currentView === 'admin_home'" class="pb-20">
+                <div class="mb-6">
+                    <h2 class="text-2xl font-bold text-gray-800">Panel de Control</h2>
+                    <p class="text-sm text-gray-500">Gestión de Salud Social Cotoca</p>
+                </div>
+
+                <!-- Tabs -->
+                <div class="flex space-x-2 mb-6">
+                    <button @click="adminTab = 'campaign'" :class="adminTab === 'campaign' ? 'bg-purple-600 text-white' : 'bg-gray-200 text-gray-600'" class="flex-1 py-2 rounded-xl text-sm font-bold transition">
+                        Campaña
+                    </button>
+                    <button @click="adminTab = 'doctors'" :class="adminTab === 'doctors' ? 'bg-purple-600 text-white' : 'bg-gray-200 text-gray-600'" class="flex-1 py-2 rounded-xl text-sm font-bold transition">
+                        Médicos
+                    </button>
+                </div>
+
+                <!-- Tab Campaña -->
+                <div v-if="adminTab === 'campaign'" class="animate-fade-in">
+                    <div class="bg-white p-5 rounded-xl card-shadow mb-6">
+                        <h3 class="font-bold text-lg mb-4 text-purple-700">Configurar Campaña Actual</h3>
+                        <form @submit.prevent="saveCampaign">
+                            <label class="block text-xs font-bold text-gray-400 mb-1">Nombre / Ubicación</label>
+                            <input v-model="forms.campaign.location" required type="text" class="w-full p-2 bg-gray-50 border rounded-lg mb-3" placeholder="Ej. Plaza Principal Cotoca">
+                            
+                            <label class="block text-xs font-bold text-gray-400 mb-1">Dirección Exacta</label>
+                            <input v-model="forms.campaign.address" required type="text" class="w-full p-2 bg-gray-50 border rounded-lg mb-3" placeholder="Ej. Calle Bolivar esq. Sucre">
+
+                            <label class="block text-xs font-bold text-gray-400 mb-1">Fecha</label>
+                            <input v-model="forms.campaign.date" required type="date" class="w-full p-2 bg-gray-50 border rounded-lg mb-3">
+
+                            <label class="block text-xs font-bold text-gray-400 mb-1">Cupo de Fichas (por médico)</label>
+                            <input v-model="forms.campaign.quota" required type="number" class="w-full p-2 bg-gray-50 border rounded-lg mb-5" placeholder="20">
+
+                            <button type="submit" class="w-full bg-purple-600 text-white py-3 rounded-xl font-bold hover:bg-purple-700">
+                                <i class="fa-solid fa-save mr-2"></i> Guardar Campaña
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Tab Doctores -->
+                <div v-if="adminTab === 'doctors'" class="animate-fade-in">
+                    <!-- Form Agregar Doctor -->
+                    <div class="bg-white p-5 rounded-xl card-shadow mb-6">
+                         <h3 class="font-bold text-lg mb-4 text-purple-700">Registrar Médico</h3>
+                         <form @submit.prevent="registerDoctor">
+                            <div class="grid grid-cols-2 gap-2">
+                                <div>
+                                    <label class="text-xs font-bold text-gray-400">Nombre</label>
+                                    <input v-model="forms.doctorReg.name" required class="w-full p-2 border rounded-lg mb-2" placeholder="Nombre">
+                                </div>
+                                <div>
+                                    <label class="text-xs font-bold text-gray-400">CI</label>
+                                    <input v-model="forms.doctorReg.ci" type="number" required class="w-full p-2 border rounded-lg mb-2" placeholder="Carnet">
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <div>
+                                    <label class="text-xs font-bold text-gray-400">Especialidad</label>
+                                    <select v-model="forms.doctorReg.specialty" required class="w-full p-2 border rounded-lg mb-2 bg-white">
+                                        <option value="Medicina General">Med. General</option>
+                                        <option value="Pediatría">Pediatría</option>
+                                        <option value="Odontología">Odontología</option>
+                                        <option value="Ginecología">Ginecología</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="text-xs font-bold text-gray-400">Código Acceso</label>
+                                    <input v-model="forms.doctorReg.code" required class="w-full p-2 border rounded-lg mb-2" placeholder="Ej. 1234">
+                                </div>
+                            </div>
+                            <button type="submit" class="w-full mt-2 bg-purple-100 text-purple-700 py-2 rounded-lg font-bold hover:bg-purple-200">
+                                + Agregar Médico
+                            </button>
+                         </form>
+                    </div>
+
+                    <!-- Lista Doctores -->
+                    <h3 class="font-bold text-gray-600 mb-2 px-1">Médicos Registrados</h3>
+                    <div class="space-y-3">
+                        <div v-for="doc in db.doctors" :key="doc.id" class="bg-white p-3 rounded-lg border border-gray-200 flex justify-between items-center">
+                            <div>
+                                <p class="font-bold text-gray-800">Dr. {{ doc.name }}</p>
+                                <p class="text-xs text-gray-500">{{ doc.specialty }} - CI: {{ doc.ci }}</p>
+                            </div>
+                            <div class="text-right">
+                                <span class="block text-xs font-mono bg-gray-100 px-2 py-1 rounded">Cod: {{ doc.code }}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+             </div>
+
+        </transition>
+    </main>
+
+    <!-- Modal Informativo / Toast -->
+    <div v-if="toast.show" class="fixed bottom-6 left-1/2 transform -translate-x-1/2 bg-gray-800 text-white px-6 py-3 rounded-full shadow-2xl z-50 flex items-center gap-2 transition-all duration-300">
+        <i class="fa-solid fa-info-circle text-emerald-400"></i>
+        <span class="text-sm font-medium">{{ toast.message }}</span>
+    </div>
+
+</div>
+
+<script>
+    const { createApp, reactive, ref, computed, onMounted, watch } = Vue;
+
+    createApp({
+        setup() {
+            // --- ESTADO GLOBAL (Base de datos simulada) ---
+            const db = reactive({
+                patients: [], // { name, ci, phone, address }
+                doctors: [
+                    { id: 1, name: "Maria Lopez", ci: "111", code: "med1", specialty: "Pediatría" },
+                    { id: 2, name: "Carlos Ruiz", ci: "222", code: "med2", specialty: "Medicina General" },
+                    { id: 3, name: "Juan Pinto", ci: "333", code: "med3", specialty: "Odontología" }
+                ],
+                appointments: [], // { id, patientCi, doctorId, campaignId, status: 'pendiente'|'atendido', symptoms, specialty }
+                campaign: { // Default campaign
+                    id: 'camp-001',
+                    location: 'Plaza Principal Cotoca',
+                    address: 'Calle Bolivar esq. Sucre',
+                    date: '2025-10-25',
+                    quota: 15
+                }
+            });
+
+            // --- ESTADO DE UI ---
+            const currentView = ref('welcome'); // welcome, patient_auth, patient_register, patient_home, doctor_auth, doctor_home, admin_auth, admin_home
+            const currentUser = ref(null);
+            const adminTab = ref('campaign');
+            const expandedPatientId = ref(null);
+            const toast = reactive({ show: false, message: '' });
+
+            // --- FORMULARIOS ---
+            const forms = reactive({
+                patientAuth: { name: '', ci: '' },
+                patientRegister: { phone: '', address: '' },
+                doctorAuth: { ci: '', code: '' },
+                adminAuth: { user: '', pass: '' },
+                reservation: { specialty: '', doctorId: '', symptoms: '' },
+                campaign: { ...db.campaign },
+                doctorReg: { name: '', ci: '', specialty: 'Medicina General', code: '' }
+            });
+
+            // --- PERSISTENCIA (LocalStorage) ---
+            const saveDB = () => {
+                localStorage.setItem('cotoca_health_db', JSON.stringify(db));
+            };
+
+            const loadDB = () => {
+                const saved = localStorage.getItem('cotoca_health_db');
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    Object.assign(db, parsed);
+                    // Actualizar form admin con datos cargados
+                    Object.assign(forms.campaign, db.campaign);
+                }
+            };
+
+            onMounted(() => {
+                loadDB();
+            });
+
+            // Watcher para guardar cambios automáticamente
+            watch(() => db, saveDB, { deep: true });
+
+
+            // --- LÓGICA PACIENTE ---
+            const handlePatientLogin = () => {
+                const { name, ci } = forms.patientAuth;
+                const existing = db.patients.find(p => p.ci == ci);
+                
+                // Guardar nombre temporalmente aunque no exista para el registro
+                currentUser.value = { name, ci }; 
+
+                if (existing) {
+                    // Si existe, login exitoso
+                    currentUser.value = existing;
+                    showToast('Bienvenido de nuevo, ' + existing.name);
+                    currentView.value = 'patient_home';
+                } else {
+                    // Si no existe, ir a registro
+                    showToast('Usuario nuevo. Por favor complete sus datos.');
+                    currentView.value = 'patient_register';
+                }
+            };
+
+            const handlePatientRegister = () => {
+                const newPatient = {
+                    ...currentUser.value,
+                    phone: forms.patientRegister.phone,
+                    address: forms.patientRegister.address
+                };
+                db.patients.push(newPatient);
+                currentUser.value = newPatient;
+                showToast('Registro exitoso');
+                currentView.value = 'patient_home';
+            };
+
+            const activeCampaign = computed(() => db.campaign);
+
+            // Verificar si el paciente ya tiene cita PENDIENTE
+            const currentPatientTicket = computed(() => {
+                if (!currentUser.value) return null;
+                // Buscar cita que NO esté atendida
+                return db.appointments.find(a => 
+                    a.patientCi == currentUser.value.ci && 
+                    a.status === 'pendiente' &&
+                    a.campaignId === db.campaign.id
+                );
+            });
+
+            const activeSpecialties = computed(() => {
+                // Obtener especialidades únicas de doctores registrados
+                return [...new Set(db.doctors.map(d => d.specialty))];
+            });
+
+            const availableDoctors = computed(() => {
+                if (!forms.reservation.specialty) return [];
+                return db.doctors.filter(d => d.specialty === forms.reservation.specialty);
+            });
+
+            const getAvailability = (doctorId) => {
+                const quota = parseInt(db.campaign.quota);
+                const reserved = db.appointments.filter(a => a.doctorId === doctorId && a.campaignId === db.campaign.id).length;
+                return Math.max(0, quota - reserved);
+            };
+
+            const handleReservation = () => {
+                const { doctorId, symptoms, specialty } = forms.reservation;
+                
+                if (getAvailability(doctorId) <= 0) {
+                    showToast('Lo sentimos, no hay fichas disponibles para este médico.');
+                    return;
+                }
+
+                const newAppt = {
+                    id: Date.now(),
+                    patientCi: currentUser.value.ci,
+                    doctorId: doctorId,
+                    campaignId: db.campaign.id,
+                    specialty: specialty,
+                    symptoms: symptoms,
+                    status: 'pendiente',
+                    timestamp: new Date().toISOString()
+                };
+
+                db.appointments.push(newAppt);
+                showToast('¡Reserva confirmada!');
+                // Limpiar form
+                forms.reservation.symptoms = '';
+                forms.reservation.doctorId = '';
+                forms.reservation.specialty = '';
+            };
+
+            const shareTicket = () => {
+                // Simulación de compartir
+                if (navigator.share) {
+                    navigator.share({
+                        title: 'Mi Ficha Salud Cotoca',
+                        text: `Tengo reserva con Dr. ${getDoctorName(currentPatientTicket.value.doctorId)} en ${db.campaign.location}.`
+                    }).catch(console.error);
+                } else {
+                    showToast('Ficha copiada al portapapeles');
+                }
+            };
+
+            // --- LÓGICA DOCTOR ---
+            const handleDoctorLogin = () => {
+                const { ci, code } = forms.doctorAuth;
+                const doctor = db.doctors.find(d => d.ci == ci && d.code === code);
+                
+                if (doctor) {
+                    currentUser.value = doctor;
+                    showToast('Bienvenido Doctor');
+                    currentView.value = 'doctor_home';
+                } else {
+                    showToast('Credenciales incorrectas');
+                }
+            };
+
+            const doctorPatients = computed(() => {
+                if (!currentUser.value) return [];
+                // Filtrar citas para este doctor en esta campaña, PENDIENTES primero
+                return db.appointments
+                    .filter(a => a.doctorId === currentUser.value.id && a.campaignId === db.campaign.id)
+                    .sort((a, b) => {
+                        // Ordenar: pendientes primero, luego por fecha
+                        if (a.status === b.status) return a.id - b.id;
+                        return a.status === 'pendiente' ? -1 : 1;
+                    });
+            });
+
+            const togglePatientDetail = (id) => {
+                expandedPatientId.value = expandedPatientId.value === id ? null : id;
+            };
+
+            const markAsAttended = (apptId) => {
+                const appt = db.appointments.find(a => a.id === apptId);
+                if (appt) {
+                    appt.status = 'atendido';
+                    showToast('Paciente marcado como atendido');
+                    expandedPatientId.value = null; // Colapsar
+                }
+            };
+
+            // --- LÓGICA ADMIN ---
+            const handleAdminLogin = () => {
+                if (forms.adminAuth.user === 'admin' && forms.adminAuth.pass === 'Password') {
+                    showToast('Panel de Administración');
+                    currentView.value = 'admin_home';
+                } else {
+                    showToast('Contraseña de Administrador incorrecta');
+                }
+            };
+
+            const saveCampaign = () => {
+                Object.assign(db.campaign, forms.campaign);
+                // Resetear ID de campaña para invalidar citas viejas si se quisiera una logica mas compleja
+                // Por ahora solo actualizamos datos visuales
+                showToast('Datos de campaña actualizados');
+            };
+
+            const registerDoctor = () => {
+                const newDoc = {
+                    id: Date.now(),
+                    ...forms.doctorReg
+                };
+                db.doctors.push(newDoc);
+                showToast('Médico registrado correctamente');
+                // Limpiar form
+                forms.doctorReg.name = '';
+                forms.doctorReg.ci = '';
+                forms.doctorReg.code = '';
+            };
+
+
+            // --- UTILIDADES ---
+            const goHome = () => {
+                currentView.value = 'welcome';
+                currentUser.value = null;
+                forms.patientAuth = { name: '', ci: '' };
+                forms.doctorAuth = { ci: '', code: '' };
+                forms.adminAuth = { user: '', pass: '' };
+            };
+
+            const showToast = (msg) => {
+                toast.message = msg;
+                toast.show = true;
+                setTimeout(() => toast.show = false, 3000);
+            };
+
+            const getDoctorName = (id) => {
+                const d = db.doctors.find(doc => doc.id === id);
+                return d ? d.name : 'Desconocido';
+            };
+
+            const getPatientName = (ci) => {
+                const p = db.patients.find(pat => pat.ci == ci);
+                return p ? p.name : ci;
+            };
+
+            const getPatientContact = (ci) => {
+                const p = db.patients.find(pat => pat.ci == ci);
+                return p ? `${p.phone} - ${p.address}` : 'Sin datos';
+            };
+            
+            const formatDate = (dateStr) => {
+                if(!dateStr) return '';
+                const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+                return new Date(dateStr).toLocaleDateString('es-ES', options);
+            };
+
+            return {
+                currentView,
+                currentUser,
+                db,
+                forms,
+                adminTab,
+                toast,
+                expandedPatientId,
+                // Computed
+                activeCampaign,
+                activeSpecialties,
+                availableDoctors,
+                currentPatientTicket,
+                doctorPatients,
+                // Methods
+                handlePatientLogin,
+                handlePatientRegister,
+                handleReservation,
+                handleDoctorLogin,
+                handleAdminLogin,
+                saveCampaign,
+                registerDoctor,
+                markAsAttended,
+                togglePatientDetail,
+                shareTicket,
+                getAvailability,
+                getDoctorName,
+                getPatientName,
+                getPatientContact,
+                formatDate,
+                goHome
+            };
+        }
+    }).mount('#app');
+</script>
+
+</body>
+</html>
